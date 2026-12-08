@@ -79,7 +79,7 @@ class CudaTimer:
             graph.replay()
             torch.cuda.synchronize()
             return graph
-        except Exception as exc:
+        except (RuntimeError, ValueError, TypeError) as exc:
             torch.cuda.synchronize()
             self.last_graph_error = f"{type(exc).__name__}: {exc}"[:300]
             return None

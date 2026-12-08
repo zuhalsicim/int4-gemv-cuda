@@ -11,7 +11,7 @@ import pytest
 torch = pytest.importorskip("torch")
 
 import run_bench  # noqa: E402
-from w4 import report, schema  # noqa: E402
+from w4 import quant, report, schema  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -20,6 +20,15 @@ def dry_results(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     code = run_bench.main(["--dry-run", "--out", str(out), "--shapes", "64x256,32x128", "--batches", "1,2,4"])
     assert code == 0
     return dict(json.loads((out / "results.json").read_text(encoding="utf-8")))
+
+
+def test_errors_zero_reference_uses_numpy_helper() -> None:
+    y = torch.ones(2, 2)
+    ref = torch.zeros(2, 2)
+    stats = run_bench.errors(y, ref)
+    assert stats == quant.error_stats(y.numpy(), ref.numpy())
+    assert stats["max_abs_err_normalized"] == float("inf")
+    assert stats["rel_fro_err"] == float("inf")
 
 
 def test_dry_run_writes_a_valid_file(dry_results: dict[str, Any]) -> None:

@@ -39,6 +39,9 @@ def _make_fake_pyopencl(get_platforms: Callable[[], list[Any]]) -> types.ModuleT
     fake_cl.status_code = types.SimpleNamespace(PLATFORM_NOT_FOUND_KHR=-1001)  # type: ignore[attr-defined]
     fake_cl.device_info = types.SimpleNamespace(BOARD_NAME_AMD=0x4038)  # type: ignore[attr-defined]
     fake_cl.get_platforms = get_platforms  # type: ignore[attr-defined]
+    assert fake_cl.Error is _FakeCLError
+    assert fake_cl.LogicError is _FakeCLLogicError
+    assert fake_cl.status_code.PLATFORM_NOT_FOUND_KHR == -1001
     return fake_cl
 
 
@@ -94,6 +97,12 @@ def test_find_rx6950xt_skips_devices_without_amd_board_extension(monkeypatch: py
 
     other_device = _OtherVendorDevice()
     rx6950xt = _RadeonDevice()
+    assert "cl_khr_fp16" in other_device.extensions
+    assert other_device.max_compute_units == 16
+    assert callable(other_device.get_info)
+    assert "cl_amd_device_attribute_query" in rx6950xt.extensions
+    assert rx6950xt.max_compute_units == 40
+    assert callable(rx6950xt.get_info)
     platform = types.SimpleNamespace(
         name="Mixed Platform",
         get_devices=lambda: [other_device, rx6950xt],

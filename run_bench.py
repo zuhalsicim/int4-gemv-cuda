@@ -180,16 +180,10 @@ def read_bandwidth(ops: CpuOps | CudaOps, gpu: dict[str, Any]) -> dict[str, Any]
 
 
 def errors(y: torch.Tensor, ref: torch.Tensor) -> dict[str, float]:
-    d = y.double() - ref
-    max_ref = float(ref.abs().max().item())
-    norm_ref = float(torch.linalg.vector_norm(ref).item())
-    max_abs = float(d.abs().max().item())
-    return {
-        "max_abs_err": max_abs,
-        "max_abs_ref": max_ref,
-        "max_abs_err_normalized": max_abs / max_ref,
-        "rel_fro_err": float(torch.linalg.vector_norm(d).item()) / norm_ref,
-    }
+    # float64 before NumPy: bfloat16 has no NumPy scalar, and zero |ref| must match error_stats.
+    y64 = y.detach().to(dtype=torch.float64).cpu().numpy()
+    ref64 = ref.detach().to(dtype=torch.float64).cpu().numpy()
+    return quant.error_stats(y64, ref64)
 
 
 def correctness_record(kernel: str, n: int, k: int, m: int, y: torch.Tensor, ref: torch.Tensor) -> dict[str, Any]:
@@ -366,7 +360,7 @@ def run_shape(
     if tg is not None and not is_edge:
         try:
             tg_state = tg.prepare(q, scales, gs)
-        except Exception as exc:
+        except (RuntimeError, ValueError, TypeError) as exc:
             results["skipped"].append({"kernel": "w4_torch_tinygemm", "reason": f"{n}x{k}: {exc}"[:300]})
 
     l2 = gpu["l2_bytes"]
@@ -402,7 +396,7 @@ def run_shape(
             xb = x.to(torch.bfloat16)
             try:
                 y4 = tg.mm(xb, tg_state[0], gs, tg_state[1])
-            except Exception as exc:
+            except (RuntimeError, ValueError, TypeError) as exc:
                 results["skipped"].append({"kernel": "w4_torch_tinygemm", "reason": f"{n}x{k}, m={m}: {exc}"[:300]})
                 tg_state = tg_c = xb = None
             else:

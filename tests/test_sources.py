@@ -4,10 +4,12 @@
 """The CUDA source cannot run here, but it can be checked against the Python side."""
 
 import re
+from pathlib import Path
 
 from w4 import ops, quant
 
 KERNELS = (ops.CSRC / "kernels.cuh").read_text(encoding="utf-8")
+OPENCL = (Path(__file__).resolve().parents[1] / "opencl" / "w4_gemv.cl").read_text(encoding="utf-8")
 BINDING_CU = (ops.CSRC / "binding.cu").read_text(encoding="utf-8")
 BINDING_CPP = (ops.CSRC / "binding.cpp").read_text(encoding="utf-8")
 
@@ -30,6 +32,7 @@ def test_magic_constants() -> None:
     # 0x4B000000 is 2^23 as a float; 8388616 = 2^23 + 8
     assert "0x4B000000u" in KERNELS
     assert "8388616.0f" in KERNELS
+    assert "8388616.0f" in OPENCL
     assert 2**23 + quant.OFFSET == 8388616
 
 

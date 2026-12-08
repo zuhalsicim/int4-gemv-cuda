@@ -163,11 +163,11 @@ class Session:
         program = cl.Program(self.ctx, _SOURCE)
         try:
             program.build(devices=[device], options=BUILD_OPTIONS)
-        except Exception as exc:
+        except cl.Error as exc:
             log = ""
             try:
                 log = program.get_build_info(device, cl.program_build_info.LOG)
-            except Exception:
+            except cl.Error:
                 log = ""
             raise RuntimeError(f"OpenCL build failed:\n{log}") from exc
         self.fused = program.w4_gemv_fused
@@ -175,7 +175,7 @@ class Session:
 
     def run(self, kind: str, x: np.ndarray, packed: np.ndarray, scales: np.ndarray, group_size: int) -> np.ndarray:
         activations, words, group_scales, m, n, k = _prepare(x, packed, scales, group_size)
-        y, _elapsed = self._once(kind, activations, words, group_scales, m, n, k, group_size, copy_back=True)
+        y, _elapsed = self._once(kind, activations, words, group_scales, m, n, k, group_size)
         return y
 
     def time_us(
@@ -212,15 +212,13 @@ class Session:
         n: int,
         k: int,
         group_size: int,
-        copy_back: bool,
     ) -> tuple[np.ndarray, float]:
         buffers = self._buffers(activations, words, group_scales, m, n)
         global_size, local_size = _grid(kind, m, n)
         event = self._enqueue(kind, buffers, m, n, k, group_size, global_size, local_size)
         event.wait()
         y = np.empty((m, n), dtype=np.float16)
-        if copy_back:
-            cl.enqueue_copy(self.queue, y, buffers[3]).wait()
+        cl.enqueue_copy(self.queue, y, buffers[3]).wait()
         return y, _elapsed_us(event)
 
     def _buffers(

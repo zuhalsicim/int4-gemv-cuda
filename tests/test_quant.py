@@ -277,6 +277,15 @@ def test_naive_fp16_dequant_is_within_half_an_ulp() -> None:
     assert np.all(np.abs(w16.astype(np.float32) - exact) <= 0.5 * ulp + 1e-12)
 
 
+def test_error_stats_zero_reference_is_infinite() -> None:
+    ref = np.zeros((1, 2))
+    y = np.ones((1, 2))
+    stats = quant.error_stats(y, ref)
+    assert stats["max_abs_err"] == 1.0
+    assert stats["max_abs_err_normalized"] == float("inf")
+    assert stats["rel_fro_err"] == float("inf")
+
+
 def test_error_stats() -> None:
     ref = np.array([[3.0, -4.0]])
     y = np.array([[3.0, -3.0]])
