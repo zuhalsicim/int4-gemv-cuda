@@ -6,8 +6,9 @@ version: 1.0.0
 date-released: "2026-12-03"
 abstract: >-
   Hand-written fused W4A16 CUDA GEMV kernel (group size 128, 128-bit coalesced loads,
-  register-only mantissa unpacking, float32 accumulation, zero register spills) timed with
-  cold-L2 CUDA graphs. Reaches 1,030 to 1,289 GB/s on NVIDIA RTX PRO 6000 Blackwell
+  register-only mantissa unpacking, float32 accumulation, 0 register spills on every fused
+  kernel except batch-2 w4_gemv_kernel<2> at up to 16 bytes local memory on Blackwell) timed
+  with cold-L2 CUDA graphs. Reaches 1,030 to 1,289 GB/s on NVIDIA RTX PRO 6000 Blackwell
   (2.91x to 3.57x over fp16 cuBLAS, 10x lower relative error than PyTorch tinygemm) and
   182 to 199 GB/s on Tesla T4.
 authors:

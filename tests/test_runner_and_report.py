@@ -94,3 +94,50 @@ def test_report_writes_and_checks_a_readme(dry_results: dict[str, Any], tmp_path
 def test_parse_helpers() -> None:
     assert run_bench.parse_shapes("4096x11008,8x128") == [(4096, 11008), (8, 128)]
     assert run_bench.parse_ints("1,2,4,") == [1, 2, 4]
+
+
+def test_docs_match_committed_blackwell_spread_and_spills() -> None:
+    root = Path(__file__).resolve().parents[1]
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    todo = (root / "TODO-first-gpu-run.md").read_text(encoding="utf-8")
+    citation = (root / "CITATION.cff").read_text(encoding="utf-8")
+
+    bw = json.loads((root / "results" / "rtx-pro-6000-blackwell" / "results.json").read_text(encoding="utf-8"))
+    perf = bw["performance"]
+    assert len(perf) == 96
+
+    max_rel_rec = max(perf, key=lambda r: (r["time_us_p90"] - r["time_us_p10"]) / r["time_us_median"])
+    max_rel_pct = 100.0 * (max_rel_rec["time_us_p90"] - max_rel_rec["time_us_p10"]) / max_rel_rec["time_us_median"]
+    assert max_rel_rec["kernel"] == "w4_naive"
+    assert max_rel_rec["m"] == 32
+    assert f"{max_rel_pct:.1f}%" in readme
+    assert f"{max_rel_pct:.1f} %" in todo
+
+    b1 = [r for r in perf if r["m"] == 1]
+    b1_fused_max = max(r["time_us_p90"] - r["time_us_p10"] for r in b1 if r["kernel"] == "w4_fused")
+    b1_all_max = max(r["time_us_p90"] - r["time_us_p10"] for r in b1)
+    assert b1_fused_max <= 0.3
+    assert b1_all_max > 0.3
+    all_max_str = f"{b1_all_max:.2f}"
+    assert all_max_str in readme
+    assert all_max_str in todo
+    assert "5.9%` of the median (`0.0` to\n`0.3` us at batch 1)" not in readme
+    assert "5.9 % of the median\n  (0.0 to 0.3 us at batch 1)" not in todo
+
+    spills_by_gpu: dict[str, dict[str, int]] = {}
+    for gpu in ("rtx-pro-6000-blackwell", "rtx3050-laptop", "t4"):
+        data = json.loads((root / "results" / gpu / "results.json").read_text(encoding="utf-8"))
+        spills = {r["kernel"]: int(r["local_bytes"]) for r in data["kernel_resources"] if r["local_bytes"] > 0}
+        spills_by_gpu[gpu] = spills
+
+    assert spills_by_gpu["rtx-pro-6000-blackwell"] == {"w4_gemv_kernel<2>": 16}
+    assert spills_by_gpu["rtx3050-laptop"] == {"w4_gemv_kernel<2>": 8}
+    assert spills_by_gpu["t4"] == {}
+
+    assert "0 register spills under" not in readme
+    assert "w4_gemv_kernel<2>" in readme
+    assert "16 B on Blackwell" in readme
+    assert "8 B on RTX 3050" in readme
+    assert "zero register spills)" not in citation
+    assert "w4_gemv_kernel<2>" in citation
+    assert "16 bytes" in citation

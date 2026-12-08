@@ -131,7 +131,8 @@ total including build and `tinygemm`.
 - Clock and spread: in `results/rtx-pro-6000-blackwell/gpu-log.csv` temperature stayed at 28 to 48 C
   and memory clock stayed at 12481 MHz across all 19 active (`P0`) samples (median SM clock 2295 MHz,
   max 2422 MHz). The widest p10 to p90 spread across all 96 timed records was 5.9 % of the median
-  (0.0 to 0.3 us at batch 1).
+  (`w4_naive` on 4096 x 11008 at batch 32); at batch 1, the fused kernel stayed within 0.0 to 0.3 us
+  while all four kernels reached up to 0.68 us (`w4_naive` on 4096 x 11008).
 - At batch 1 fp16 cuBLAS reached 1301 to 1435 GB/s (81.5 to 89.8 % of peak). The fused 4-bit kernel
   reached 1030 to 1289 GB/s (64.5 to 80.7 % of peak, 67.4 to 84.3 % of the read kernel, 2.91x to
   3.57x speedup over fp16 cuBLAS), matching torch's `tinygemm` (1018 to 1347 GB/s) within 1 to 15 %

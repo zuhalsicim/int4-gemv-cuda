@@ -7,7 +7,7 @@
 
 **Interactive Roofline Lab:** [GPU Inference Lab](https://huggingface.co/spaces/ZuhalSicim/gpu-inference-lab) · **Technical Write-up:** [Hugging Face Blog](https://huggingface.co/blog/ZuhalSicim/speculative-decoding-under-load-a100) · **Project page & proof:** [zuhalsicimkaradavut.com/projects/int4-gemv-cuda](https://zuhalsicimkaradavut.com/projects/int4-gemv-cuda/) · **Author:** [Zuhal Karadavut (@zuhalsicim)](https://zuhalsicimkaradavut.com)
 
-**Key results (hand-written fused W4A16 CUDA GEMV, group size 128, 128-bit coalesced loads, 0 register spills under `nvcc 12.8` & `13.5`, cold-L2 CUDA graphs):**
+**Key results (hand-written fused W4A16 CUDA GEMV, group size 128, 128-bit coalesced loads, 0 register spills on every fused kernel except batch-2 `w4_gemv_kernel<2>` with 4 B on CI `sm_80`/`sm_90` under `nvcc 12.8`/`13.5`, 8 B on RTX 3050, and 16 B on Blackwell, cold-L2 CUDA graphs):**
 - **RTX PRO 6000 Blackwell (`sm_120`, `1,530 GB/s` plain-read ceiling):** **`1,030` to `1,289 GB/s`** at batch 1 across 7B and 70B shapes (**`2.91x` to `3.57x`** faster than `fp16` cuBLAS). **`3.57x`** is the fused kernel at batch 1 on `8192 x 8192`. It stays ahead through **batch 8** before Tensor-Core fp16 cuBLAS overtakes at larger batch (batch 16).
 - **Accuracy vs PyTorch `tinygemm`:** matches `bfloat16` `tinygemm` (`1,018` to `1,347 GB/s`) with **`10x` lower worst-case relative error** against `float64` (`2.16e-04` vs `2.14e-03`, `144/144` checks passed).
 - **Why fusion matters:** unfused dequantize-to-`fp16` + cuBLAS collapses to **`215 GB/s` (`0.60x`)**.
@@ -215,9 +215,10 @@ Error of the 4-bit format itself, against the float16 weights:
 
 On the 96 GB server card (`sm_120`, 188 SMs, 128 MB L2, `results/rtx-pro-6000-blackwell/gpu-log.csv`),
 temperature stayed between `28` and `48` C across all 19 active (`P0`) samples, memory clock stayed
-at `12481` MHz (`1598` GB/s peak), SM clock had a median of `2295` MHz (up to `2422` MHz), and the
-widest `p10` to `p90` spread across all 96 timed measurements was `5.9%` of the median (`0.0` to
-`0.3` us at batch 1). Because the L2 cache is `128` MB, the timer cycled through `47` weight copies
+at `12481` MHz (`1598` GB/s peak), SM clock had a median of `2295` MHz (up to `2422` MHz), and the widest `p10` to `p90` spread across
+all 96 timed measurements was `5.9%` of the median (`w4_naive` on `4096 x 11008` at batch 32); at
+batch 1, the fused kernel spread stayed within `0.0` to `0.3` us, while across all four kernels it
+reached `0.68` us (`w4_naive` on `4096 x 11008`). Because the L2 cache is `128` MB, the timer cycled through `47` weight copies
 on `4096 x 4096`, `18` on `11008 x 4096` and `4096 x 11008`, and `12` on `8192 x 8192` so every
 launch read cold weights from GDDR7. At batch 1 `fp16` cuBLAS reached `1301` to `1435` GB/s (`81.5%`
 to `89.8%` of peak) against `1530` GB/s (`95.7%` of peak) for the plain read kernel. The fused 4-bit
