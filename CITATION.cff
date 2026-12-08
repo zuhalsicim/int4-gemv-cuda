@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this CUDA kernel or benchmark suite, please cite it as below."
 type: software
 title: "int4-gemv-cuda: fused 4-bit weight-only CUDA GEMV for Blackwell and Turing GPUs"
-version: 1.0.0
-date-released: "2026-12-03"
+version: 1.0.1
+date-released: "2026-12-08"
 abstract: >-
   Hand-written fused W4A16 CUDA GEMV kernel (group size 128, 128-bit coalesced loads,
   register-only mantissa unpacking, float32 accumulation, 0 register spills on every fused
