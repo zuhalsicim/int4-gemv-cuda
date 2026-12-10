@@ -51,8 +51,7 @@ shapes, batches 1 to 32, 50 repetitions of about 3 ms each):
 3. **RTX 3050 Laptop GPU** (30 Nov 2026): Ampere `sm_86`, 16 SMs, 4 GB GDDR6, 1.5 MB L2, 176 GB/s
    peak, driver 621.40, torch 2.12.0+cu130 with CUDA 13.0 on Windows 11.
 
-Every kernel passed every correctness case on all three GPUs. `TODO-first-gpu-run.md` lists what
-each run had to confirm and what all three runs showed.
+Every kernel passed every correctness case across all four GPUs (the three NVIDIA CUDA runs above plus the AMD Radeon RX 6950 XT OpenCL run below).
 
 ### RTX 3050 Laptop GPU (a laptop GPU result)
 
@@ -482,6 +481,5 @@ Its bandwidth is counted with the bytes of this format, so it is slightly unders
 - `w4/bench.py`, timing; `w4/schema.py`, the layout of `results.json`; `w4/report.py`, the tables
 - `run_bench.py`, the runner; `scripts/compile_check.py`, the nvcc check in CI
 - `scripts/make_notebooks.py` writes both notebooks from the source files
-- `TODO-first-gpu-run.md`, what to check on each first GPU run, and what the laptop run showed
 - `results/rtx3050-laptop/`, the laptop run: `results.json` and the GPU log `gpu-log.csv`
 - `DECISIONS.md`, the choices made for the laptop run

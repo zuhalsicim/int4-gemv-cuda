@@ -3,7 +3,7 @@ name = "int4-gemv-cuda"
 version = "1.0.1"
 description = "How close to the memory-bandwidth limit a hand-written CUDA kernel gets for LLM decode with 4-bit weights."
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
